@@ -1,6 +1,7 @@
 import logging.config
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import group_router, message_router, user_router
 from app.core.error_handler import (
@@ -14,6 +15,14 @@ from app.ws.notifications_ws import router as notifications_ws_router
 logging.config.dictConfig(LOGGING_CONFIG)
 logger = logging.getLogger("app")
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # In production, specify actual origins
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.add_middleware(ErrorLoggingMiddleware)
 app.add_exception_handler(HTTPException, http_exception_handler)

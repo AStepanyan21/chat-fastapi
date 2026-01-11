@@ -2,23 +2,22 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies.auth import get_current_user
-from app.dependencies.db import get_db_async
 from app.dependencies.services import (
     get_chat_service,
     get_message_service,
     get_socket_event_service,
+    get_user_service,
 )
 from app.models import Message, User
-from app.repositories.user_repository import UserRepository
 from app.schemas.base_event import WebSocketEvent
 from app.schemas.message import MessageDTO, SendMessageRequest, SendMessageResponse
 from app.schemas.ws_payloads import NewMessageNotificationPayload, NewMessagePayload
 from app.services.chat_service import ChatService
 from app.services.message_service import MessageService
 from app.services.socket_event_service import SocketEventService
+from app.services.user_service import UserService
 from app.ws.enums import WebSocketEventType
 
 router = APIRouter(prefix="/messages", tags=["Message"])
@@ -33,10 +32,8 @@ async def send_message(
     message_service: MessageService = Depends(get_message_service),
     chat_service: ChatService = Depends(get_chat_service),
     socket_service: SocketEventService = Depends(get_socket_event_service),
-    db: AsyncSession = Depends(get_db_async),
+    user_service: UserService = Depends(get_user_service),
 ):
-    user_repo = UserRepository(db)
-
     target_user = None
 
     if request.chat_id:
@@ -44,7 +41,7 @@ async def send_message(
         if not chat:
             raise HTTPException(status_code=404, detail="Chat not found")
     elif request.target_user_id:
-        target_user = await user_repo.get_by_id(request.target_user_id)
+        target_user = await user_service.get_by_id(request.target_user_id)
         if not target_user:
             raise HTTPException(status_code=404, detail="Target user not found")
 

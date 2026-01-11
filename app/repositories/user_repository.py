@@ -14,7 +14,7 @@ class UserRepository:
     async def create(self, user_data: UserCreate) -> User:
         user = User(**user_data.model_dump())
         self.db.add(user)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(user)
         return user
 
@@ -33,7 +33,7 @@ class UserRepository:
             .values(name=new_name)
             .returning(User.id)
         )
-        await self.db.commit()
+        await self.db.flush()
         return result.scalar() is not None
 
     async def update_password(self, user_id: UUID, new_password: str) -> bool:
@@ -43,5 +43,5 @@ class UserRepository:
             .values(password=new_password)
             .returning(User.id)
         )
-        await self.db.commit()
+        await self.db.flush()
         return result.scalar() is not None

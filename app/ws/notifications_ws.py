@@ -22,7 +22,8 @@ async def websocket_notifications(
 
     try:
         user_data: UserTokenPayload = jwt_service.verify_token(token)
-        await manager.connect(user_data.sub, websocket)
+        user_id = user_data.sub
+        await manager.connect(user_id, websocket)
 
         while True:
             await websocket.receive_text()
@@ -33,5 +34,6 @@ async def websocket_notifications(
 
     except Exception as e:
         logger.exception(f"WebSocket error : {e}")
-
+        if user_id:
+            manager.disconnect(user_id)
         await websocket.close(code=1008)

@@ -1,8 +1,11 @@
+import logging
 from typing import Dict
 
 from fastapi import WebSocket
 
 from app.ws.managers.base_singleton import SingletonMeta
+
+logger = logging.getLogger("app")
 
 
 class NotificationManager(metaclass=SingletonMeta):
@@ -18,4 +21,8 @@ class NotificationManager(metaclass=SingletonMeta):
 
     async def send_to_user(self, user_id: str, message: dict):
         if user_id in self.active_connections:
-            await self.active_connections[user_id].send_json(message)
+            try:
+                await self.active_connections[user_id].send_json(message)
+            except Exception as e:
+                logger.warning(f"Failed to send notification to user {user_id}: {e}")
+                self.disconnect(user_id)

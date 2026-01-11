@@ -1,8 +1,11 @@
+import logging
 from typing import Dict
 
 from fastapi import WebSocket
 
 from app.ws.managers.base_singleton import SingletonMeta
+
+logger = logging.getLogger("app")
 
 
 class ChatManager(metaclass=SingletonMeta):
@@ -24,11 +27,29 @@ class ChatManager(metaclass=SingletonMeta):
 
     async def send_to_chat(self, chat_id: str, message: dict):
         chat_conns = self.active_connections.get(chat_id, {})
-        for ws in chat_conns.values():
-            await ws.send_json(message)
+        dead_connections = []
+        for user_id, ws in chat_conns.items():
+            try:
+                await ws.send_json(message)
+            except Exception as e:
+                logger.warning(f"Failed to send message to user {user_id} in chat {chat_id}: {e}")
+                dead_connections.append(user_id)
+        
+        # Clean up dead connections
+        for user_id in dead_connections:
+            self.disconnect(chat_id, user_id)
 
     async def send_to_others(self, chat_id: str, sender_id: str, message: dict):
         chat_conns = self.active_connections.get(chat_id, {})
+        dead_connections = []
         for uid, ws in chat_conns.items():
             if uid != sender_id:
-                await ws.send_json(message)
+                try:
+                    await ws.send_json(message)
+                except Exception as e:
+                    logger.warning(f"Failed to send message to user {uid} in chat {chat_id}: {e}")
+                    dead_connections.append(uid)
+        
+        # Clean up dead connections
+        for user_id in dead_connections:
+            self.disconnect(chat_id, user_id)

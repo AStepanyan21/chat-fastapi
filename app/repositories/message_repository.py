@@ -83,7 +83,7 @@ class MessageRepository:
 
     async def save_read_status(self, message_id: UUID, user_id: UUID):
         self.db.add(MessageRead(message_id=message_id, user_id=user_id))
-        await self.db.commit()
+        await self.db.flush()
 
     async def get_readers(self, message_id: UUID) -> list[UUID]:
         result = await self.db.execute(
